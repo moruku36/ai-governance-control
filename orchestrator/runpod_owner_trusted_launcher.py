@@ -319,7 +319,8 @@ class CapturedSourceFinder(importlib.abc.MetaPathFinder, importlib.abc.Loader):
         module.__file__ = str(item.path)
         module.__cached__ = None
         code = compile(item.source, str(item.path), "exec", dont_inherit=True)
-        exec(code, module.__dict__)
+        # Execute the SHA-256-verified bytes captured by _capture_sources.
+        exec(code, module.__dict__)  # noqa: S102
 
 
 def _runtime(manifest):
