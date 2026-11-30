@@ -1,4 +1,9 @@
-"""Dormant fixed v2 account-read owner entry. Separate approval, no key output."""
+"""Dormant v2 account-read owner library. Separate approval, no key output.
+
+Do not execute this checkout file as an owner command. Only an owner-controlled copy of
+``runpod_owner_trusted_launcher.py`` installed outside every checkout may supply the
+captured-source runtime loader. Direct execution fails closed.
+"""
 import hashlib
 import json
 import os
@@ -7,7 +12,6 @@ import sys
 import time
 from datetime import UTC, datetime
 from pathlib import Path
-from types import SimpleNamespace
 
 CONFIG = "runpod-v2-account-read-approval.local.json"
 OPERATION = "runpod.account.read.once"
@@ -59,21 +63,13 @@ def load_approved(root, python, clock):
         return None
 
 
-def load_runtime(root):
-    if not sys.flags.isolated:
-        raise RuntimeError("isolated required")
-    sys.path.insert(0, str(root))
-    from orchestrator import runpod_local_credential as credential
-    from orchestrator import runpod_v2_account_adapter as adapter
-    return SimpleNamespace(sid=credential.current_windows_sid, scope=credential.LocalScope,
-                           execute=adapter.read_account_once)
-
-
-def run(argv, *, root=None, python=None, clock=time.time, loader=load_runtime):
+def run(argv, *, root=None, python=None, clock=time.time, loader=None):
     if not argv:
         return {"status": "disabled"}
     if list(argv) != ["--run"]:
         return {"status": "denied"}
+    if loader is None:
+        return {"status": "trusted-launcher-required"}
     root = Path(root) if root else Path(__file__).resolve().parents[1]
     python = python or sys.executable
     approved = load_approved(root, python, clock)
@@ -109,11 +105,13 @@ def run(argv, *, root=None, python=None, clock=time.time, loader=load_runtime):
         return {"status": "failed"}
 
 
-def main():
-    result = run(sys.argv[1:])
-    if sys.argv[1:] == ["--run"]:
+def main(argv=None, *, root=None, python=None, loader=None):
+    arguments = sys.argv[1:] if argv is None else argv
+    result = run(arguments, root=root, python=python, loader=loader)
+    if list(arguments) == ["--run"]:
         # Fixed private result: non-secret account ID for later account binding.
-        path = Path(__file__).resolve().parents[2] / "runpod-account-read-result.local.json"
+        repo_root = Path(root) if root else Path(__file__).resolve().parents[1]
+        path = repo_root.parent / "runpod-account-read-result.local.json"
         path.write_text(json.dumps(result), encoding="utf-8")
     print("status: " + result["status"])
     return 0 if result["status"] in {"disabled", "account-verified"} else 1
