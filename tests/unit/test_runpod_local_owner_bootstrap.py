@@ -145,8 +145,8 @@ def test_source_python_and_wrong_sid_denied_before_claim(env):
     assert env.calls == [] and not env.claims.exists()
 
 
-def test_default_loader_refuses_non_isolated_python(env):
-    assert env.run("--owner-enroll", loader=False) == "failed"
+def test_sensitive_command_requires_trusted_loader_before_identity_or_input(env):
+    assert env.run("--owner-enroll", loader=False) == "trusted-launcher-required"
     assert env.calls == [] and not env.claims.exists()
 
 

@@ -1,13 +1,17 @@
-"""Dormant owner bootstrap for RunPod local enrollment. Default OFF; no secret getter.
+"""Dormant owner bootstrap library for RunPod local enrollment. No secret getter.
 
-Run only from an owner terminal as: python -I <this file> --preflight | --owner-enroll
+Do not execute this checkout file as an owner command. Install the standalone
+``runpod_owner_trusted_launcher.py`` in an owner-controlled directory outside every
+checkout, then use that installed copy. Direct execution fails closed because code in a
+mutable checkout cannot authenticate itself before Python starts it.
 Approval is a non-secret JSON file next to the repo clone. The boolean in it is a
 convenience guard, NOT cryptographic human proof; same-user code/admins can bypass it.
 One 30 minute approval window (expires_utc) covers the enrollment and the initial local
 read; LocalScope.use_until is that same expiry. Retention after enrollment is indefinite
 until the owner deletes it; any later use needs a separate fresh approval and a launcher
-that does not exist yet. Self-pin set is exactly 5: this file, package init, the two
-credential modules and python.exe. --preflight only hashes those; it loads nothing.
+installed outside the checkout. The pin set is exactly 5: this file, package init, the two
+credential modules and python.exe. --preflight hashes those after the trusted launcher
+has captured them; it loads no credential module.
 Stdlib only at import: no config read, pinned import, identity or native call by default.
 """
 
@@ -19,7 +23,6 @@ import sys
 import time
 from datetime import UTC, datetime
 from pathlib import Path
-from types import SimpleNamespace
 
 CONFIG = "runpod-local-enrollment-approval.local.json"
 CLAIMS = "runpod-local-enrollment-claims"
@@ -40,7 +43,7 @@ KEYS = {
 }
 STATUSES = {
     "registered-ready", "registered-check-failed", "cancelled", "denied", "failed",
-    "disabled", "already-exists",
+    "disabled", "already-exists", "trusted-launcher-required",
 }
 SHA = re.compile(r"[0-9a-f]{64}")
 APPROVAL_ID = re.compile(r"[A-Za-z0-9_-]{16,64}")
@@ -116,21 +119,6 @@ def _verify(root, python, data):
         return False
 
 
-def _load_pinned(root):
-    """Import only the already hash-verified package from the derived repo root."""
-    if not sys.flags.isolated:
-        raise RuntimeError("isolated python required")
-    sys.path.insert(0, str(root))
-    import importlib
-    module = importlib.import_module("orchestrator.runpod_local_credential")
-    if not _same(module.__file__, root / PIN_FILES["runpod_local_credential.py"]):
-        raise RuntimeError("unexpected module")
-    return SimpleNamespace(
-        sid=module.current_windows_sid, scope=module.LocalScope,
-        enroll=module.run_owner_enrollment,
-    )
-
-
 def _tty():
     return sys.stdin.isatty() and sys.stdout.isatty()
 
@@ -153,6 +141,8 @@ def run(argv, *, root=None, python=None, clock=time.time, loader=None, is_tty=No
         return "disabled"
     if list(argv) not in (["--preflight"], ["--owner-enroll"]):
         return "denied"
+    if loader is None:
+        return "trusted-launcher-required"
     root = Path(root) if root else Path(__file__).resolve().parents[1]
     python = python or sys.executable
     data = _approval(root, clock)
@@ -165,7 +155,7 @@ def run(argv, *, root=None, python=None, clock=time.time, loader=None, is_tty=No
     try:
         if not (is_tty or _tty)():
             return "denied"
-        owner = (loader or _load_pinned)(root)
+        owner = loader(root)
         if not _verify(root, python, data) or owner.sid() != data["owner_sid"]:
             return "denied"
         if not _claim(root, data["approval_id"]):
@@ -182,12 +172,13 @@ def run(argv, *, root=None, python=None, clock=time.time, loader=None, is_tty=No
         return "failed"
 
 
-def main(argv=None):
+def main(argv=None, *, root=None, python=None, loader=None):
     arguments = sys.argv[1:] if argv is None else argv
-    status = run(arguments)
+    status = run(arguments, root=root, python=python, loader=loader)
     print("status: " + status)
     if list(arguments) == ["--owner-enroll"]:
-        destination = Path(__file__).resolve().parents[2] / "runpod-local-enrollment-result.local.json"
+        repo_root = Path(root) if root else Path(__file__).resolve().parents[1]
+        destination = repo_root.parent / "runpod-local-enrollment-result.local.json"
         destination.write_text(json.dumps({"status": status}), encoding="utf-8")
     return 0 if status in (
         "disabled", "pinned-config-ready-owner-unverified", "registered-ready") else 1

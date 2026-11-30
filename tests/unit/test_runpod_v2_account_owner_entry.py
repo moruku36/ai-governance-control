@@ -42,6 +42,12 @@ def test_disabled_and_pending_never_load(tmp_path):
     assert calls == []
 
 
+def test_sensitive_command_requires_trusted_loader_before_config(tmp_path):
+    root = tmp_path / "missing-repository"
+    result = entry.run(["--run"], root=root, loader=None)
+    assert result == {"status": "trusted-launcher-required"}
+
+
 def test_approved_entry_calls_once_then_refuses_replay(tmp_path, capsys):
     root, python, now, _, _, calls, runtime = environment(tmp_path)
     kwargs = {"root": root, "python": python, "clock": lambda: now, "loader": lambda _: runtime}
