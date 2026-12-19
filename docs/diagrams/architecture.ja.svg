@@ -1,50 +1,67 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 444" role="img" aria-labelledby="title desc" lang="ja">
-  <title id="title">リポジトリ変更のレビュー経路</title>
-  <desc id="desc">手動デモは手元での検査結果を返す。承認済みLinux経路では独立検証を経て、候補をPRと人のレビューへ渡す。</desc>
-  <defs><marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#496879"/></marker></defs>
-  <rect width="820" height="444" rx="12" fill="#ffffff"/>
-  <g font-family="system-ui, 'Segoe UI', 'Yu Gothic', Meiryo, sans-serif" text-anchor="middle">
-    <text x="410" y="32" fill="#18364b" font-size="22" font-weight="700">リポジトリ変更のレビュー経路</text>
-    <path data-from="task" data-to="manual" d="M410 121 V136 H215 V151" fill="none" stroke="#496879" stroke-width="2.3" stroke-linejoin="round" marker-end="url(#arrow)"/>
-    <path data-from="task" data-to="linux" d="M410 121 V136 H605 V151" fill="none" stroke="#496879" stroke-width="2.3" stroke-linejoin="round" marker-end="url(#arrow)"/>
-    <path data-from="manual" data-to="report" d="M215 219 V249" fill="none" stroke="#496879" stroke-width="2.3" stroke-linejoin="round" marker-end="url(#arrow)"/>
-    <path data-from="linux" data-to="verify" d="M605 219 V249" fill="none" stroke="#496879" stroke-width="2.3" stroke-linejoin="round" marker-end="url(#arrow)"/>
-    <path data-from="verify" data-to="pr" d="M605 317 V351" fill="none" stroke="#496879" stroke-width="2.3" stroke-linejoin="round" marker-end="url(#arrow)"/>
-    <path data-from="pr" data-to="human" d="M440 386 H382" fill="none" stroke="#496879" stroke-width="2.3" stroke-linejoin="round" marker-end="url(#arrow)"/>
-    <g id="task">
-      <rect x="245" y="55" width="330" height="66" rx="9" fill="#153149" stroke="#78909c" stroke-width="1"/>
-      <text x="410" y="82" font-size="19" font-weight="650" fill="#ffffff">制御プレーン</text>
-      <text x="410" y="105" font-size="15" fill="#d1e4ee">タスクの範囲・ポリシー・台帳・承認</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="442" viewBox="0 0 920 442" lang="ja" role="img" aria-labelledby="title desc" font-family="Arial, Meiryo, Yu Gothic, sans-serif">
+  <title id="title">変更を確認する2つの経路</title>
+  <desc id="desc">デモは手元の検査結果で終了。隔離経路では成果物の回収、独立検証、人によるマージ判断を分けます。</desc>
+  <rect width="920" height="442" rx="18" fill="#fff"/>
+  <g transform="translate(10 10)">
+    <rect width="445" height="320" rx="12" fill="#f0f2ff"/>
+    <path d="M12 0H433Q445 0 445 12V60H0V12Q0 0 12 0Z" fill="#373fa0"/>
+    <g transform="translate(26 15)" stroke="#fff" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <rect x="0" y="2" width="33" height="25" rx="4"/><path d="m7 9 5 5-5 5m10 0h8"/>
     </g>
-    <g id="manual">
-      <rect x="50" y="153" width="330" height="66" rx="9" fill="#edf2f6" stroke="#78909c" stroke-width="1"/>
-      <text x="215" y="180" font-size="19" font-weight="650" fill="#233848">信頼済みの編集</text>
-      <text x="215" y="203" font-size="15" fill="#425a6c">ManualAdapter・ホスト上の作業コピー</text>
+    <text x="78" y="40" font-size="25" font-weight="bold" fill="#fff">ローカルデモ</text>
+    <path d="M42 105V275" stroke="#373fa0" stroke-width="2"/>
+    <g id="manual" transform="translate(0 105)">
+      <circle cx="42" r="18" fill="#373fa0"/>
+      <text x="42" y="7" font-size="20" fill="#fff" text-anchor="middle" font-weight="bold">1</text>
+      <text x="78" y="-3" fill="#162c45" font-size="22" font-weight="bold">信頼できる作業コピー</text>
+      <text x="78" y="24" fill="#364e64" font-size="19">タスク定義をスキーマと照合</text>
     </g>
-    <g id="linux">
-      <rect x="440" y="153" width="330" height="66" rx="9" fill="#e6f4ef" stroke="#78909c" stroke-width="1"/>
-      <text x="605" y="180" font-size="19" font-weight="650" fill="#13483c">承認した作業を実行</text>
-      <text x="605" y="203" font-size="15" fill="#356456">オフラインの Linux コンテナ</text>
+    <g id="test" transform="translate(0 190)">
+      <circle cx="42" r="18" fill="#373fa0"/>
+      <text x="42" y="7" font-size="20" fill="#fff" text-anchor="middle" font-weight="bold">2</text>
+      <text x="78" y="-3" fill="#162c45" font-size="22" font-weight="bold">ホスト上で検査を実行</text>
+      <text x="78" y="24" fill="#364e64" font-size="19">サンプルは pytest を実行</text>
     </g>
-    <g id="report">
-      <rect x="50" y="251" width="330" height="66" rx="9" fill="#edf2f6" stroke="#78909c" stroke-width="1"/>
-      <text x="215" y="278" font-size="19" font-weight="650" fill="#233848">ローカル検査結果</text>
-      <text x="215" y="301" font-size="15" fill="#425a6c">手動デモはここで終了</text>
+    <g id="report" transform="translate(0 275)">
+      <circle cx="42" r="18" fill="#373fa0"/>
+      <text x="42" y="7" font-size="20" fill="#fff" text-anchor="middle" font-weight="bold">3</text>
+      <text x="78" y="-3" fill="#162c45" font-size="22" font-weight="bold">ローカルの結果を確認</text>
+      <text x="78" y="24" fill="#364e64" font-size="19">デモはここで終了</text>
     </g>
-    <g id="verify">
-      <rect x="440" y="251" width="330" height="66" rx="9" fill="#e6f4ef" stroke="#78909c" stroke-width="1"/>
-      <text x="605" y="278" font-size="19" font-weight="650" fill="#13483c">成果物の回収と独立検証</text>
-      <text x="605" y="301" font-size="15" fill="#356456">検証器が候補を照合</text>
+  </g>
+  <g transform="translate(465 10)">
+    <rect width="445" height="320" rx="12" fill="#e8f8f2"/>
+    <path d="M12 0H433Q445 0 445 12V60H0V12Q0 0 12 0Z" fill="#006452"/>
+    <g transform="translate(26 15)" stroke="#fff" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" fill="none">
+      <path d="M16 0 30 7v16l-14 7L2 23V7ZM2 7l14 8 14-8M16 15v15M9 3.5l14 8"/>
     </g>
-    <g id="pr">
-      <rect x="440" y="353" width="330" height="66" rx="9" fill="#e6f4ef" stroke="#78909c" stroke-width="1"/>
-      <text x="605" y="380" font-size="19" font-weight="650" fill="#13483c">候補のプルリクエスト</text>
-      <text x="605" y="403" font-size="15" fill="#356456">リポジトリの CI 検査</text>
+    <text x="78" y="40" font-size="25" font-weight="bold" fill="#fff">承認済みの Linux 実行</text>
+    <path d="M42 105V275" stroke="#006452" stroke-width="2"/>
+    <g id="linux" transform="translate(0 105)">
+      <circle cx="42" r="18" fill="#006452"/>
+      <text x="42" y="7" font-size="20" fill="#fff" text-anchor="middle" font-weight="bold">1</text>
+      <text x="78" y="-3" fill="#162c45" font-size="22" font-weight="bold">オフラインコンテナ</text>
+      <text x="78" y="24" fill="#364e64" font-size="19">承認済みのコマンドを実行</text>
     </g>
-    <g id="human">
-      <rect x="50" y="353" width="330" height="66" rx="9" fill="#fff1d6" stroke="#78909c" stroke-width="1"/>
-      <text x="215" y="380" font-size="19" font-weight="650" fill="#523810">人による判断</text>
-      <text x="215" y="403" font-size="15" fill="#705524">レビューと main へのマージ</text>
+    <g id="collect" transform="translate(0 190)">
+      <circle cx="42" r="18" fill="#006452"/>
+      <text x="42" y="7" font-size="20" fill="#fff" text-anchor="middle" font-weight="bold">2</text>
+      <text x="78" y="-3" fill="#162c45" font-size="22" font-weight="bold">成果物を回収</text>
+      <text x="78" y="24" fill="#364e64" font-size="19">COLLECTED は受領のみを示す</text>
     </g>
+    <g id="verify" transform="translate(0 275)">
+      <circle cx="42" r="18" fill="#006452"/>
+      <text x="42" y="7" font-size="20" fill="#fff" text-anchor="middle" font-weight="bold">3</text>
+      <text x="78" y="-3" fill="#162c45" font-size="22" font-weight="bold">独立した検証</text>
+      <text x="78" y="24" fill="#364e64" font-size="19">候補と実際のファイルを照合</text>
+    </g>
+  </g>
+  <path d="M687 331v20m-7-7 7 7 7-7" fill="none" stroke="#006452" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <g id="human">
+    <rect x="10" y="357" width="900" height="75" rx="12" fill="#fff2d8"/>
+    <g fill="none" stroke="#864302" stroke-width="2.5" stroke-linecap="round"><circle cx="50" cy="385" r="8"/><path d="M34 411a16 15 0 0 1 32 0m-4-20 5 5 11-12"/></g>
+    <text x="102" y="403" font-size="23" fill="#693809" font-weight="bold">PR の検査と人のレビュー</text>
+    <text x="505" y="389" font-size="18" fill="#694411">検証を通過した候補</text>
+    <text x="505" y="415" font-size="21" fill="#5c3107" font-weight="bold">マージするかは人が判断</text>
   </g>
 </svg>

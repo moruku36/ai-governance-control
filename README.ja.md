@@ -1,48 +1,61 @@
 # AI Governance Control
 
-[English](README.md) · [日本語](README.ja.md)
+[English](README.md) · **日本語**  |  [ローカルデモ](#ローカルデモを試す) · [適用される制御](#適用される制御) · [文書索引](docs/README.md)
 
-人やコーディングエージェントが作った変更を、リポジトリの管理者が受け入れるための制御基盤です。タスクに変更範囲を記し、検証器が候補に対応する証拠を確認し、人が `main` に取り込むかを判断します。
+**実験段階** · Python 3.11 以上 · `MANUAL_ONLY` · [MIT ライセンス](LICENSE)
 
-**実験段階 · MANUAL_ONLY · Python 3.11以上。** 現在使えるのは、信頼済みの編集を手元で検査する経路と、登録した作業をオフラインのLinuxコンテナで実行する経路です。外部ツールを呼ぶエージェントや、別のエージェントへの委譲を管理する仕組みは設計段階です。
-
-| やりたいこと | 入口 |
-|---|---|
-| 人・Codex・Claude Codeが行った編集を確認する | [ローカルデモの手順](docs/getting-started.md) |
-| 承認した作業をオフラインのLinuxコンテナで実行する | [コンテナ実行の手順](docs/operations/APPROVED_CONTAINER_LOOP.md) |
-| 読み取り専用アシスタント、ツール実行、作業委譲を設計する | [エージェントのユースケースと設計](docs/agent-workflows/README.ja.md) |
-| 自分の環境で使える機能と制約を確認する | [現在の状態](docs/operations/PROJECT_STATE.md) · [対応環境](docs/compatibility/matrix.md) |
+テストに通った変更を、そのまま `main` に取り込んでよいでしょうか。AI Governance Control は、人や Codex、Claude Code が作った変更のレビューを支援します。タスクで変更範囲を定め、隔離環境での実行後に検証器が候補を照合し、最後に人がマージを判断します。
 
 ## 作業からレビューまで
 
-![現在の2経路。信頼済み編集の手動デモはローカル検査で終了。承認済みLinux実行では、回収した成果物の独立検証を経て、候補PR・CIと人のレビューへ進む。](docs/diagrams/architecture.ja.svg)
+![ローカルデモは検査結果の表示で終了。承認済みの Linux 実行では、成果物の回収と独立検証を経て、候補を PR の検査と人のレビューに進めます。](docs/diagrams/architecture.ja.svg)
 
-[図のソース](docs/diagrams/architecture.ja.mmd) · [アーキテクチャ仕様](docs/architecture/ARCHITECTURE.md)
+[図のソース（Mermaid）](docs/diagrams/architecture.ja.mmd) · [アーキテクチャ仕様](docs/architecture/ARCHITECTURE.md) · [対応環境](docs/compatibility/matrix.md)
 
-### 適用される制御
-
-手動デモは既存の作業コピーで登録済みコマンドを実行します。ホスト上で動作し、タスクのパス制限を強制しないため、信頼できるコードに使います。隔離経路では、回収票の `COLLECTED` は成果物を受け取った段階です。合否は独立検証器が判定します。完全差分の検証を必須とする引き渡しは現在受け付けません。高影響の操作には人の承認が必要で、マージは人が行います。自動デプロイは対象外です。
+| やりたいこと | 最初に読む資料 |
+| --- | --- |
+| AI を起動せず、信頼できる変更を手元で検査する | [ローカルデモ](#ローカルデモを試す) |
+| 承認を受けた登録済みコマンドをオフラインで実行する | [Linux コンテナの準備と復旧](docs/operations/APPROVED_CONTAINER_LOOP.md) |
+| 外部ツールの利用や別のエージェントへの委譲について調べる | [設計段階の機能](docs/agent-workflows/README.ja.md) · [実装状況](docs/operations/PROJECT_STATE.md) |
 
 ## ローカルデモを試す
 
-クローンしたリポジトリでPython 3.11以上の仮想環境を有効にして実行します。
+> [!IMPORTANT]
+> **信頼できるコードだけ**を対象にしてください。デモは手元のマシンでコマンドを直接実行します。タスク定義の形式を検査しますが、`allowed_paths` と `prohibited_paths` によるパス制限は適用しません。
+
+リポジトリのルートで Python 3.11 以上の仮想環境を有効にし、開発用パッケージを入れて環境を診断します。
 
 ```bash
-pip install -e ".[dev]"
+python -m pip install -e ".[dev]"
 python -m orchestrator.cli doctor
+```
+
+診断結果に `environment OK` と `MANUAL_ONLY` が表示されれば、**終了コード 2 は正常です**。この終了コードで処理が中断しないよう、次のデモは別に実行します。
+
+```bash
 python -m orchestrator.cli demo --task-file tasks/templates/basic-task.yaml --worktree .
 ```
 
-正常な `MANUAL_ONLY` 環境では `doctor` の終了コードは2です。デモの結果は次のコマンドが表示します。導入方法、自分のリポジトリでの使い方、出力の読み方は[はじめに](docs/getting-started.md)を参照してください。
+[サンプルタスク](tasks/templates/basic-task.yaml)は現在の作業コピーで `pytest` を実行します。`=== Result: SUCCESS ===` が示すのは、手元の検査に合格したことまでです。署名付きの検証結果やマージ承認は発行されません。
+
+[自分のリポジトリで試す](docs/getting-started.md) · [出力ファイルを必須にする例](tasks/templates/example-artifact-task.yaml)
+
+## 適用される制御
+
+| 段階 | 確認できることと制約 |
+| --- | --- |
+| **実行** | Linux ホスト上の Docker で、登録済みの作業をオフライン実行します。制御側がポリシー、台帳、承認を管理します。 |
+| **回収** | `COLLECTED` は成果物を受け取った段階です。独立した検証器が、変更候補と作業コピーを照合します。 |
+| **検証** | 差分全体の検証が必須のタスクは、現状では引き渡せません。アダプターは候補のコミットを自動作成しません。 |
+| **人の判断** | 影響の大きい操作には人の承認が必要です。人が PR をレビューしてマージを判断します。自動デプロイは行いません。 |
 
 ## フォルダ案内
 
-| フォルダ | 主な内容 |
-|---|---|
-| [tasks](tasks/) · [schemas](schemas/) · [config](config/) | タスクの例、検証用スキーマ、実行プロファイル |
-| [orchestrator/core](orchestrator/core/) · [orchestrator/adapters](orchestrator/adapters/) | ポリシー、リース、台帳、承認、検証、アダプターの実装 |
-| [tests](tests/) · [scripts](scripts/) | テストとCIで使う検査 |
-| [docs/agent-workflows](docs/agent-workflows/README.ja.md) · [docs/architecture](docs/architecture/) | エージェントのユースケース、操作の設計、現行構成、ロードマップ |
-| [docs/operations](docs/operations/) · [docs/security](docs/security/) · [docs/research](docs/research/) | 運用手順、信頼境界、研究資料 |
+| 目的 | 関連ファイルと資料 |
+| --- | --- |
+| タスクを定義する | [テンプレート](tasks/) · [スキーマ](schemas/) · [実行プロファイル](config/) |
+| 実行の流れを追う | [制御ロジック](orchestrator/core/) · [アダプター実装](orchestrator/adapters/) · [アダプター解説](docs/adapters/README.md) |
+| 実装を検証する | [テスト](tests/) · [CI スクリプト](scripts/) · [アーキテクチャ](docs/architecture/) |
+| 設計を調べる | [エージェントの利用例](docs/agent-workflows/README.ja.md) · [運用手順](docs/operations/) · [信頼境界](docs/security/) · [研究資料](docs/research/) |
 
-[文書索引](docs/README.md) · [アダプター](docs/adapters/README.md) · [貢献ガイド](CONTRIBUTING.md) · [セキュリティ](SECURITY.md) · [名称変更の経緯](docs/operations/repository-url-migration.md) · [MITライセンス](LICENSE)
+[文書索引](docs/README.md) · [貢献ガイド](CONTRIBUTING.md) · [セキュリティ](SECURITY.md) · [名称変更の経緯](docs/operations/repository-url-migration.md)

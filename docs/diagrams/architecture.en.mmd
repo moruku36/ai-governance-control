@@ -1,14 +1,14 @@
 flowchart TD
-    task["Control plane<br/>Task scope · policy · ledger · approvals"]
-    manual["Trusted edits<br/>ManualAdapter · host worktree"]
-    linux["Approved execution<br/>Offline Linux container"]
-    report["Local check summary<br/>Demo ends here"]
-    verify["Collect and verify<br/>Independent check of candidate"]
-    pr["Candidate pull request<br/>Repository CI checks"]
-    human["Human decision<br/>Review and merge to main"]
-    task --> manual
-    task --> linux
-    manual --> report
-    linux --> verify
-    verify --> pr
-    pr --> human
+    subgraph local["Local demo"]
+        manual["Trusted worktree<br/>Check the task file against its schema"]
+        test["Run checks on the host<br/>The sample task runs pytest"]
+        report["Read the local result<br/>The demo stops here"]
+        manual --> test --> report
+    end
+    subgraph offline["Approved Linux job"]
+        linux["Offline container<br/>Run the approved command"]
+        collect["Collect artifacts<br/>COLLECTED records receipt only"]
+        verify["Independent verification<br/>Check the candidate against the files"]
+        linux --> collect --> verify
+    end
+    verify -->|If the candidate passes| human["PR checks and human review<br/>A human decides whether to merge"]
