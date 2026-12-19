@@ -1,48 +1,61 @@
 # AI Governance Control
 
-[English](README.md) · [日本語](README.ja.md)
+**English** · [日本語](README.ja.md)  |  [Local demo](#try-the-local-demo) · [Safety model](#safety-model) · [Documentation](docs/README.md)
 
-AI Governance Control helps a repository owner decide whether to accept work produced by a person or a coding agent. The task describes what may change, the verifier checks evidence for the candidate, and a human decides whether it belongs on `main`.
+**Experimental** · Python 3.11+ · `MANUAL_ONLY` · [MIT](LICENSE)
 
-**Experimental · MANUAL_ONLY · Python 3.11+.** You can check a trusted edit today. A bounded Linux worker can run through the approved-container path. Governing an agent that calls external tools or delegates work is the next design step.
-
-| What do you want to do? | Where to start |
-|---|---|
-| Check a change made by a person, Codex or Claude Code | [Run the local demo](docs/getting-started.md) |
-| Run a registered job in an offline Linux container | [Approved container loop](docs/operations/APPROVED_CONTAINER_LOOP.md) |
-| Design a read-only assistant, a tool-using agent or a delegated task | [Agent workflows and proposed controls](docs/agent-workflows/README.md) |
-| Decide which guarantees apply in your environment | [Project state](docs/operations/PROJECT_STATE.md) · [Compatibility](docs/compatibility/matrix.md) |
+A passing test tells you which checks ran. Should the change go into `main`? AI Governance Control helps maintainers review edits from people, Codex and Claude Code. A task defines the scope, a verifier checks the candidate on the isolated path, and a human decides whether to merge.
 
 ## How work reaches review
 
-![Today’s two routes. A trusted edit ends in a local check summary. In the approved Linux route, collected artifacts are independently verified before a candidate is presented for PR checks and human review.](docs/diagrams/architecture.en.svg)
+![Two paths. The local demo stops at a check summary. An approved offline Linux job separates artifact collection from independent verification. A passing candidate still needs PR checks and human review.](docs/diagrams/architecture.en.svg)
 
-[Diagram source](docs/diagrams/architecture.en.mmd) · [Architecture specification](docs/architecture/ARCHITECTURE.md)
+[Mermaid source](docs/diagrams/architecture.en.mmd) · [Architecture](docs/architecture/ARCHITECTURE.md) · [Supported environments](docs/compatibility/matrix.md)
 
-### Safety model
-
-The local demo runs registered validation commands against an existing worktree. Use it with trusted code. It runs on the host and does not enforce task path restrictions. On the isolated path, a collection receipt means `COLLECTED`; the independent verifier makes its own decision. Handoffs requiring complete-diff verification are currently refused. High-impact operations require human approval. The product reserves merging for a human and supports no automatic deployment.
+| If you want to… | Start here |
+| --- | --- |
+| Check an existing, trusted edit without running an AI agent | [Run the local demo](#try-the-local-demo) |
+| Run a registered command offline with approval | [Linux container setup and recovery](docs/operations/APPROVED_CONTAINER_LOOP.md) |
+| Assess support for external tools and delegated tasks | [Proposed agent workflows](docs/agent-workflows/README.md) · [Current implementation](docs/operations/PROJECT_STATE.md) |
 
 ## Try the local demo
 
-From a clone, activate a Python 3.11+ virtual environment, then run:
+> [!IMPORTANT]
+> Use **trusted code only**. The demo runs commands directly on your machine. It checks the task file’s format but does not enforce `allowed_paths` or `prohibited_paths`.
+
+From the repository root, activate a Python 3.11+ virtual environment. Install the development dependencies and check the environment.
 
 ```bash
-pip install -e ".[dev]"
+python -m pip install -e ".[dev]"
 python -m orchestrator.cli doctor
+```
+
+If the summary says `environment OK` and `MANUAL_ONLY`, **exit code 2 is expected**. Run the demo separately so this status does not interrupt the next step.
+
+```bash
 python -m orchestrator.cli demo --task-file tasks/templates/basic-task.yaml --worktree .
 ```
 
-A healthy `MANUAL_ONLY` installation returns exit code 2 from `doctor`. The demo prints its own result. For installation, your own repository, and how to read the output, follow the [walkthrough](docs/getting-started.md).
+The [sample task](tasks/templates/basic-task.yaml) runs `pytest` against the current checkout. A successful run prints `=== Result: SUCCESS ===`. This confirms the local checks passed. It provides no signed evidence or merge approval.
+
+[Use your own repository](docs/getting-started.md) · [Require an output file](tasks/templates/example-artifact-task.yaml)
+
+## Safety model
+
+| Stage | What it establishes |
+| --- | --- |
+| **Execution** | A registered job runs in an offline container on a Linux host with local Docker. The controller manages the policy, ledger and approvals. |
+| **Collection** | `COLLECTED` means the artifacts arrived. The independent verifier still needs to check the candidate against the worktree. |
+| **Verification** | The current handoff refuses tasks that require proof of a complete diff. The adapter does not create a candidate commit. |
+| **Human review** | High-impact operations require human approval. A human reviews the PR and decides whether to merge. The project does not deploy automatically. |
 
 ## Repository map
 
-| Folder | What it owns |
-|---|---|
-| [tasks](tasks/) · [schemas](schemas/) · [config](config/) | Task examples, validation contracts and execution profiles |
-| [orchestrator/core](orchestrator/core/) · [orchestrator/adapters](orchestrator/adapters/) | Policy, leases, ledger, approvals, verification and adapter implementations |
-| [tests](tests/) · [scripts](scripts/) | Tests and the checks used in CI |
-| [docs/agent-workflows](docs/agent-workflows/) · [docs/architecture](docs/architecture/) | Agent use cases, proposed action lifecycle, current architecture and roadmap |
-| [docs/operations](docs/operations/) · [docs/security](docs/security/) · [docs/research](docs/research/) | Operator guides, trust boundaries and research notes |
+| Area | Files and guides |
+| --- | --- |
+| Define a task | [Templates](tasks/) · [Schemas](schemas/) · [Execution profiles](config/) |
+| Follow a run | [Control logic](orchestrator/core/) · [Adapter code](orchestrator/adapters/) · [Adapter guide](docs/adapters/README.md) |
+| Check the implementation | [Tests](tests/) · [CI scripts](scripts/) · [Architecture](docs/architecture/) |
+| Explore the design | [Agent workflows](docs/agent-workflows/) · [Operations](docs/operations/) · [Trust boundaries](docs/security/) · [Research](docs/research/) |
 
-[Documentation index](docs/README.md) · [Adapters](docs/adapters/README.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Project history](docs/operations/repository-url-migration.md) · [MIT license](LICENSE)
+[Documentation index](docs/README.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Project history](docs/operations/repository-url-migration.md)

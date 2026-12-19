@@ -1,14 +1,14 @@
 flowchart TD
-    task["制御プレーン<br/>タスクの範囲・ポリシー・台帳・承認"]
-    manual["信頼済みの編集<br/>ManualAdapter・ホスト上の作業コピー"]
-    linux["承認した作業を実行<br/>オフラインの Linux コンテナ"]
-    report["ローカル検査結果<br/>手動デモはここで終了"]
-    verify["成果物の回収と独立検証<br/>検証器が候補を照合"]
-    pr["候補のプルリクエスト<br/>リポジトリの CI 検査"]
-    human["人による判断<br/>レビューと main へのマージ"]
-    task --> manual
-    task --> linux
-    manual --> report
-    linux --> verify
-    verify --> pr
-    pr --> human
+    subgraph local["ローカルデモ"]
+        manual["信頼できる作業コピー<br/>タスク定義をスキーマと照合"]
+        test["ホスト上で検査を実行<br/>サンプルは pytest を実行"]
+        report["ローカルの結果を確認<br/>デモはここで終了"]
+        manual --> test --> report
+    end
+    subgraph offline["承認済みの Linux 実行"]
+        linux["オフラインコンテナ<br/>承認済みのコマンドを実行"]
+        collect["成果物を回収<br/>COLLECTED は受領のみを示す"]
+        verify["独立した検証<br/>候補と実際のファイルを照合"]
+        linux --> collect --> verify
+    end
+    verify -->|検証を通過した候補| human["PR の検査と人のレビュー<br/>マージするかは人が判断"]
